@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard – ISL Healthcare</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<style>
+main{
+  position:relative;z-index:1;
+  max-width:1100px;margin:32px auto;padding:0 20px 40px;
+}
+.dash-header{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  margin-bottom:28px;flex-wrap:wrap;gap:14px;
+}
+.dash-title{font-size:1.4rem;font-weight:700}
+.dash-sub{font-size:.82rem;color:var(--muted);margin-top:2px}
+
+/* Stats row */
+.stats-row{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:14px;margin-bottom:28px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:18px;
+}
+.stat-val{font-size:2rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.stat-lbl{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* Patients table */
+.section-head{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;
+}
+.section-title{font-size:1rem;font-weight:700}
+
+.actions-cell{display:flex;gap:6px;flex-wrap:wrap}
+.no-data{
+  text-align:center;padding:40px;color:var(--muted);font-size:.9rem;
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🤟</div>
+    <div>
+      <h1>ISL Healthcare Assistant</h1>
+      <p>Indian Sign Language · Healthcare Communication</p>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}" class="nav-link">🎥 Detection</a>
+    <a href="{{ url_for('dashboard') }}" class="nav-link active">📊 Dashboard</a>
+    {% if user.role != 'patient' %}
+    <a href="{{ url_for('patient_register') }}" class="nav-link">➕ Patient</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="btn-nav">Logout</a>
+  </div>
+</div>
+
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}
+      <div class="alert alert-{{ cat }}">
+        {{ '⚠️' if cat == 'error' else '✅' }} {{ msg }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="dash-header">
+    <div>
+      <div class="dash-title">Welcome, {{ user.full_name }} 👋</div>
+      <div class="dash-sub">{{ user.role | capitalize }} · {{ user.username }}</div>
+    </div>
+    {% if user.role != 'patient' %}
+    <a href="{{ url_for('patient_register') }}" class="btn btn-primary">
+      ➕ Register New Patient
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-val">{{ patients | length }}</div>
+      <div class="stat-lbl">Patients Registered</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">{{ patients | selectattr('attending_doctor') | list | length }}</div>
+      <div class="stat-lbl">With Doctor Assigned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">{{ patients | selectattr('diagnosis') | list | length }}</div>
+      <div class="stat-lbl">With Diagnosis</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">15</div>
+      <div class="stat-lbl">Healthcare Signs Available</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:28px">
+    <div class="section-head">
+      <div class="section-title">Downloads</div>
+      <a href="{{ url_for('export_history_csv') }}" class="btn btn-outline btn-sm">Download History CSV</a>
+    </div>
+    <div style="font-size:.85rem;color:var(--muted)">
+      Patient records now include the hospital linked to the staff account that registered them.
+    </div>
+  </div>
+
+  <!-- Patients Table -->
+  <div class="card">
+    <div class="section-head">
+      <div class="section-title">Patient Records</div>
+      {% if user.role != 'patient' %}
+      <a href="{{ url_for('patient_register') }}" class="btn btn-outline btn-sm">+ Add Patient</a>
+      {% endif %}
+    </div>
+
+    {% if patients %}
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Patient ID</th>
+            <th>Name</th>
+            <th>Hospital</th>
+            <th>Age / Gender</th>
+            <th>Blood Group</th>
+            <th>Diagnosis</th>
+            <th>Doctor</th>
+            <th>Registered</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in patients %}
+          <tr>
+            <td><span class="pill pill-blue">{{ p.patient_id }}</span></td>
+            <td style="font-weight:600">{{ p.full_name }}</td>
+            <td>{{ p.hospital or '—' }}</td>
+            <td>{{ p.age }}y · {{ p.gender }}</td>
+            <td>{{ p.blood_group or '—' }}</td>
+            <td>{{ p.diagnosis[:35] + '…' if p.diagnosis and p.diagnosis|length > 35 else (p.diagnosis or '—') }}</td>
+            <td>{{ p.attending_doctor or '—' }}</td>
+            <td style="color:var(--muted);font-size:.78rem">{{ p.registered_at[:10] }}</td>
+            <td>
+              <div class="actions-cell">
+                <a href="{{ url_for('patient_detail', patient_id=p.patient_id) }}"
+                   class="btn btn-outline btn-sm">📋 View</a>
+                <a href="{{ url_for('index') }}?patient={{ p.patient_id }}"
+                   class="btn btn-primary btn-sm">🎥 Start Session</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="no-data">
+      <div style="font-size:2rem;margin-bottom:8px">👥</div>
+      No patients registered yet.
+      {% if user.role != 'patient' %}
+      <a href="{{ url_for('patient_register') }}" style="color:var(--accent)">Register your first patient</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</main>
+
+</body>
+</html>

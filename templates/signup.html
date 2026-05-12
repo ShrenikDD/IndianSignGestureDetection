@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up – ISL Healthcare Assistant</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<style>
+.auth-wrapper{
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;padding:24px;
+  position:relative;z-index:1;
+}
+.auth-card{
+  width:100%;max-width:560px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;padding:40px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo-icon{
+  width:60px;height:60px;margin:0 auto 12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:16px;display:flex;align-items:center;
+  justify-content:center;font-size:28px;box-shadow:var(--glow);
+}
+.auth-logo h2{
+  font-size:1.4rem;font-weight:700;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.auth-logo p{font-size:.8rem;color:var(--muted);margin-top:4px}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:500px){.form-row{grid-template-columns:1fr}}
+
+.section-label{
+  font-size:.7rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);
+  margin:20px 0 12px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);
+}
+
+.auth-footer{
+  text-align:center;margin-top:20px;font-size:.82rem;color:var(--muted);
+}
+.auth-footer a{color:var(--accent);text-decoration:none}
+.auth-footer a:hover{text-decoration:underline}
+
+.pw-hint{font-size:.72rem;color:var(--muted);margin-top:4px}
+</style>
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🤟</div>
+      <h2>Create Account</h2>
+      <p>Join ISL Healthcare Assistant</p>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">
+          {{ '⚠️' if cat == 'error' else '✅' }} {{ msg }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('signup') }}">
+
+      <!-- Personal Info -->
+      <div class="section-label">👤 Personal Information</div>
+      <div class="form-group">
+        <label for="full_name">Full Name <span style="color:var(--danger)">*</span></label>
+        <input id="full_name" name="full_name" type="text"
+               class="form-control" placeholder="Dr. Priya Sharma" required>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="username">Username <span style="color:var(--danger)">*</span></label>
+          <input id="username" name="username" type="text"
+                 class="form-control" placeholder="priya_sharma" required
+                 autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="email">Email <span style="color:var(--danger)">*</span></label>
+          <input id="email" name="email" type="email"
+                 class="form-control" placeholder="priya@hospital.in" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="password">Password <span style="color:var(--danger)">*</span></label>
+          <input id="password" name="password" type="password"
+                 class="form-control" placeholder="Min. 6 characters"
+                 required autocomplete="new-password">
+          <div class="pw-hint">At least 6 characters</div>
+        </div>
+        <div class="form-group">
+          <label for="confirm_password">Confirm Password <span style="color:var(--danger)">*</span></label>
+          <input id="confirm_password" name="confirm_password" type="password"
+                 class="form-control" placeholder="Repeat password"
+                 required autocomplete="new-password">
+        </div>
+      </div>
+
+      <!-- Professional Info -->
+      <div class="section-label">🏥 Professional Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="hospital">Select your hospital</label>
+          <select id="hospital" name="hospital" class="form-control" required>
+            <option value="" disabled {% if not request.form.get('hospital') %}selected{% endif %}>Select your hospital</option>
+            <option value="Jehangir Hospital" {% if request.form.get('hospital') == 'Jehangir Hospital' %}selected{% endif %}>Jehangir Hospital</option>
+            <option value="Deenanath Mangeshkar Hospital" {% if request.form.get('hospital') == 'Deenanath Mangeshkar Hospital' %}selected{% endif %}>Deenanath Mangeshkar Hospital</option>
+            <option value="Apollo Hospitals Pune" {% if request.form.get('hospital') == 'Apollo Hospitals Pune' %}selected{% endif %}>Apollo Hospitals Pune</option>
+            <option value="Sahyadri Super Speciality Hospital" {% if request.form.get('hospital') == 'Sahyadri Super Speciality Hospital' %}selected{% endif %}>Sahyadri Super Speciality Hospital</option>
+            <option value="Manipal Hospitals Baner" {% if request.form.get('hospital') == 'Manipal Hospitals Baner' %}selected{% endif %}>Manipal Hospitals Baner</option>
+            <option value="Noble Hospitals &amp; Research Centre" {% if request.form.get('hospital') == 'Noble Hospitals & Research Centre' %}selected{% endif %}>Noble Hospitals &amp; Research Centre</option>
+            <option value="Sancheti Hospital" {% if request.form.get('hospital') == 'Sancheti Hospital' %}selected{% endif %}>Sancheti Hospital</option>
+            <option value="Jupiter Hospital" {% if request.form.get('hospital') == 'Jupiter Hospital' %}selected{% endif %}>Jupiter Hospital</option>
+            <option value="Inamdar Multispeciality Hospital" {% if request.form.get('hospital') == 'Inamdar Multispeciality Hospital' %}selected{% endif %}>Inamdar Multispeciality Hospital</option>
+            <option value="Poona Hospital and Research Centre" {% if request.form.get('hospital') == 'Poona Hospital and Research Centre' %}selected{% endif %}>Poona Hospital and Research Centre</option>
+          </select>
+          <div class="pw-hint">Choose one of the approved hospital names.</div>
+        </div>
+        <div class="form-group">
+          <label for="department">Department</label>
+          <input id="department" name="department" type="text"
+                 class="form-control" placeholder="General Medicine">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="role">Role</label>
+        <select id="role" name="role" class="form-control">
+          <option value="patient">Patient</option>
+          <option value="staff">Healthcare Staff / Nurse</option>
+          <option value="doctor">Doctor</option>
+          <option value="therapist">Speech / Occupational Therapist</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:16px">
+        Create Account →
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

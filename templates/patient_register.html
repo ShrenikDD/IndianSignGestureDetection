@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Register Patient – ISL Healthcare</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<style>
+main{
+  position:relative;z-index:1;
+  max-width:700px;margin:32px auto;padding:0 20px;
+}
+.page-title{
+  font-size:1.4rem;font-weight:700;margin-bottom:4px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.page-sub{font-size:.82rem;color:var(--muted);margin-bottom:24px}
+
+.section-label{
+  font-size:.7rem;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--accent);
+  margin:20px 0 12px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:600px){
+  .form-row,.form-row-3{grid-template-columns:1fr}
+}
+
+.form-actions{display:flex;gap:12px;margin-top:24px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🤟</div>
+    <div>
+      <h1>ISL Healthcare Assistant</h1>
+      <p>Indian Sign Language · Healthcare Communication</p>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}" class="nav-link">🎥 Detection</a>
+    <a href="{{ url_for('dashboard') }}" class="nav-link">📊 Dashboard</a>
+    {% if session.role != 'patient' %}
+    <a href="{{ url_for('patient_register') }}" class="nav-link active">➕ Register Patient</a>
+    {% endif %}
+    <a href="{{ url_for('logout') }}" class="btn-nav">Logout</a>
+  </div>
+</div>
+
+<main>
+  <div class="page-title">Register New Patient</div>
+  <div class="page-sub">Patient details are stored securely and linked to ISL sessions</div>
+
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}
+      <div class="alert alert-{{ cat }}">
+        {{ '⚠️' if cat == 'error' else '✅' }} {{ msg }}
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('patient_register') }}">
+
+      <!-- Personal -->
+      <div class="section-label">👤 Patient Personal Information</div>
+
+      <div class="form-group">
+        <label for="full_name">Full Name <span style="color:var(--danger)">*</span></label>
+        <input id="full_name" name="full_name" type="text"
+               class="form-control" placeholder="Ramesh Kumar" required>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label for="age">Age <span style="color:var(--danger)">*</span></label>
+          <input id="age" name="age" type="number" min="0" max="150"
+                 class="form-control" placeholder="45" required>
+        </div>
+        <div class="form-group">
+          <label for="gender">Gender <span style="color:var(--danger)">*</span></label>
+          <select id="gender" name="gender" class="form-control" required>
+            <option value="">Select...</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="blood_group">Blood Group</label>
+          <select id="blood_group" name="blood_group" class="form-control">
+            <option value="">Unknown</option>
+            <option value="A+">A+</option>
+            <option value="A-">A-</option>
+            <option value="B+">B+</option>
+            <option value="B-">B-</option>
+            <option value="AB+">AB+</option>
+            <option value="AB-">AB-</option>
+            <option value="O+">O+</option>
+            <option value="O-">O-</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="contact">Contact Number</label>
+          <input id="contact" name="contact" type="tel"
+                 class="form-control" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label for="address">Address</label>
+          <input id="address" name="address" type="text"
+                 class="form-control" placeholder="City, State">
+        </div>
+      </div>
+
+      <!-- Medical -->
+      <div class="section-label">🏥 Medical Information</div>
+
+      <div class="form-group">
+        <label for="diagnosis">Diagnosis / Condition</label>
+        <input id="diagnosis" name="diagnosis" type="text"
+               class="form-control"
+               placeholder="e.g. Post-stroke aphasia, Laryngeal surgery recovery">
+      </div>
+
+      <div class="form-group">
+        <label for="attending_doctor">Attending Doctor</label>
+        <input id="attending_doctor" name="attending_doctor" type="text"
+               class="form-control" placeholder="Dr. A. Sharma">
+      </div>
+
+      <div class="form-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">
+          ➕ Register Patient
+        </button>
+      </div>
+    </form>
+  </div>
+</main>
+
+</body>
+</html>

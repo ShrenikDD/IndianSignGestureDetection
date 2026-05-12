@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel – ISL Healthcare</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<style>
+main{position:relative;z-index:1;max-width:1280px;margin:32px auto;padding:0 20px 40px}
+.admin-header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.admin-title{font-size:1.5rem;font-weight:800}
+.admin-sub{font-size:.84rem;color:var(--muted);margin-top:4px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px}
+.stat-val{font-size:2rem;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-lbl{font-size:.75rem;color:var(--muted);margin-top:2px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-title{font-size:1rem;font-weight:700}
+.grid-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:1000px){.grid-two{grid-template-columns:1fr}}
+.stack{display:flex;flex-direction:column;gap:18px}
+.overflow{overflow-x:auto}
+.mini{font-size:.78rem;color:var(--muted)}
+.session-box{border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;background:var(--surf2)}
+.session-head{padding:12px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.05)}
+.session-body{padding:0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <h1>ISL Healthcare Admin</h1>
+      <p>Full system visibility and downloads</p>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}" class="nav-link">📊 Dashboard</a>
+    <a href="{{ url_for('index') }}" class="nav-link">🎥 Detection</a>
+    <a href="{{ url_for('logout') }}" class="btn-nav">Logout</a>
+  </div>
+</div>
+
+<main>
+  <div class="admin-header">
+    <div>
+      <div class="admin-title">Welcome, {{ user.full_name }}</div>
+      <div class="admin-sub">{{ user.username }} · {{ user.role | capitalize }} · full access to users, patients, and session history</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a href="{{ url_for('admin_download', dataset='all') }}" class="btn btn-primary">Download All Data</a>
+      <a href="{{ url_for('admin_download', dataset='sessions') }}" class="btn btn-outline">Sessions CSV</a>
+      <a href="{{ url_for('admin_download', dataset='patients') }}" class="btn btn-outline">Patients CSV</a>
+      <a href="{{ url_for('admin_download', dataset='users') }}" class="btn btn-outline">Users CSV</a>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val">{{ stats.users }}</div><div class="stat-lbl">Total Users</div></div>
+    <div class="stat-card"><div class="stat-val">{{ stats.patients }}</div><div class="stat-lbl">Total Patients</div></div>
+    <div class="stat-card"><div class="stat-val">{{ stats.sessions }}</div><div class="stat-lbl">Session Records</div></div>
+    <div class="stat-card"><div class="stat-val">{{ stats.hospitals }}</div><div class="stat-lbl">Hospitals Used</div></div>
+  </div>
+
+  <div class="grid-two">
+    <div class="card stack">
+      <div class="section-head">
+        <div class="section-title">All Registrations</div>
+        <span class="mini">Users and patients visible across the system</span>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin-bottom:10px">Users</div>
+        <div class="overflow">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>User ID</th><th>Name</th><th>Username</th><th>Hospital</th><th>Role</th><th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for u in users %}
+              <tr>
+                <td><span class="pill pill-blue">{{ u.user_id }}</span></td>
+                <td>{{ u.full_name }}</td>
+                <td>{{ u.username }}</td>
+                <td>{{ u.hospital or '—' }}</td>
+                <td>{{ u.role }}</td>
+                <td style="color:var(--muted);font-size:.78rem">{{ u.created_at }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title" style="margin:18px 0 10px">Patients</div>
+        <div class="overflow">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Patient ID</th><th>Name</th><th>Hospital</th><th>Age</th><th>Gender</th><th>Registered By</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in patients %}
+              <tr>
+                <td><span class="pill pill-green">{{ p.patient_id }}</span></td>
+                <td>{{ p.full_name }}</td>
+                <td>{{ p.hospital or '—' }}</td>
+                <td>{{ p.age }}</td>
+                <td>{{ p.gender }}</td>
+                <td>{{ p.registered_by_name or p.registered_by }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <div class="section-head">
+        <div class="section-title">All Session History</div>
+        <span class="mini">Every gesture row, grouped by session</span>
+      </div>
+
+      {% if grouped_sessions %}
+        {% for group in grouped_sessions %}
+        <div class="session-box">
+          <div class="session-head">
+            <div>
+              <div style="font-weight:700">{{ group.patient_name or 'Unknown patient' }} · {{ group.session_id }}</div>
+              <div class="mini">Hospital: {{ group.hospital or '—' }} · Staff: {{ group.staff_name or '—' }}</div>
+            </div>
+            <a href="{{ url_for('export_pdf', session_id=group.session_id) }}" class="btn btn-outline btn-sm">Export PDF</a>
+          </div>
+          <div class="session-body">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th><th>Sign</th><th>English</th><th>Hindi</th><th>Sentence</th><th>Conf.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in group.gestures %}
+                <tr>
+                  <td>{{ row.timestamp }}</td>
+                  <td>{{ row.gesture_label }}</td>
+                  <td>{{ row.english_word }}</td>
+                  <td>{{ row.hindi_word }}</td>
+                  <td>{{ row.sentence_en }}</td>
+                  <td>{{ row.confidence }}%</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="no-data">No session history found.</div>
+      {% endif %}
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

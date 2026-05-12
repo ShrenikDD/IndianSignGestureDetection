@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ISL Healthcare Assistant</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #060b14;
+  --surface:   #0d1525;
+  --surface2:  #111d30;
+  --border:    rgba(99,179,237,0.15);
+  --accent:    #38bdf8;
+  --accent2:   #34d399;
+  --warn:      #fb923c;
+  --danger:    #f43f5e;
+  --text:      #e2eaf5;
+  --muted:     #6b7fa3;
+  --glow:      0 0 30px rgba(56,189,248,0.25);
+  --glow2:     0 0 20px rgba(52,211,153,0.2);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:'Sora',sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;overflow-x:hidden;
+}
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 20%,rgba(56,189,248,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%,rgba(52,211,153,.06) 0%,transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── Header ── */
+header{
+  position:relative;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;
+  border-bottom:1px solid var(--border);
+  background:rgba(6,11,20,.9);backdrop-filter:blur(12px);
+  flex-wrap:wrap;gap:10px;
+}
+
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:44px;height:44px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:22px;box-shadow:var(--glow);
+}
+.logo-text h1{
+  font-size:1.05rem;font-weight:700;letter-spacing:-.02em;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logo-text p{font-size:.7rem;color:var(--muted);font-weight:400}
+
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.header-nav{display:flex;align-items:center;gap:6px}
+.nav-link{
+  padding:5px 12px;border-radius:8px;font-size:.78rem;
+  color:var(--muted);text-decoration:none;transition:.2s;
+}
+.nav-link:hover{background:var(--surface2);color:var(--text)}
+.btn-logout{
+  padding:5px 14px;border-radius:8px;font-size:.78rem;font-weight:600;
+  background:rgba(244,63,94,.12);color:var(--danger);
+  border:1px solid rgba(244,63,94,.25);text-decoration:none;transition:.2s;
+  cursor:pointer;font-family:inherit;
+}
+.btn-logout:hover{background:rgba(244,63,94,.22)}
+
+/* ── Logout Confirmation Modal ── */
+.logout-modal-overlay{
+  display:none;position:fixed;inset:0;z-index:2000;
+  background:rgba(0,0,0,.8);backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;padding:16px;
+}
+.logout-modal-overlay.open{
+  display:flex;animation:fadeIn .25s ease;
+}
+.logout-modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:28px 32px;max-width:420px;width:100%;
+  box-shadow:0 25px 70px rgba(0,0,0,.8);
+  position:relative;animation:slideUp .3s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes slideUp{
+  from{transform:translateY(20px);opacity:0}
+  to{transform:translateY(0);opacity:1}
+}
+.logout-modal-header{
+  display:flex;align-items:center;margin-bottom:16px;
+}
+.logout-modal-title{
+  font-size:1.2rem;font-weight:700;
+  background:linear-gradient(90deg,var(--danger),#ff5f7a);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.logout-modal-body{
+  margin-bottom:24px;
+}
+.logout-modal-body p{
+  font-size:.9rem;color:var(--text);line-height:1.6;
+  padding:12px 14px;background:rgba(244,63,94,.08);
+  border-radius:10px;border-left:3px solid var(--danger);
+}
+.logout-modal-footer{
+  display:flex;gap:10px;justify-content:flex-end;
+}
+.logout-btn{
+  padding:8px 16px;border-radius:8px;font-size:.82rem;font-weight:600;
+  border:1px solid var(--border);cursor:pointer;transition:all .2s;
+  font-family:inherit;display:inline-flex;align-items:center;gap:4px;
+}
+.logout-btn-cancel{
+  background:rgba(255,255,255,.05);color:var(--muted);
+}
+.logout-btn-cancel:hover{
+  background:rgba(255,255,255,.1);color:var(--text);
+  border-color:rgba(255,255,255,.15);
+}
+.logout-btn-confirm{
+  background:linear-gradient(135deg,#f43f5e 0%,#ff5f7a 100%);
+  color:#fff;border:none;box-shadow:0 4px 15px rgba(244,63,94,.3);
+}
+.logout-btn-confirm:hover{
+  transform:translateY(-1px);
+  box-shadow:0 6px 20px rgba(244,63,94,.5);
+}
+.logout-btn-confirm:active{
+  transform:translateY(0);
+  box-shadow:0 2px 8px rgba(244,63,94,.3);
+}
+
+.status-pill{
+  display:flex;align-items:center;gap:8px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:999px;padding:6px 14px;
+  font-size:.78rem;color:var(--muted);
+}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:all .3s}
+.status-dot.active{background:var(--accent2);box-shadow:0 0 8px var(--accent2)}
+.status-dot.speaking{background:var(--warn);box-shadow:0 0 8px var(--warn);animation:pulse .8s infinite}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── Layout ── */
+main{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:1fr 340px;
+  gap:20px;padding:20px 28px;
+  max-width:1300px;margin:0 auto;
+}
+
+/* ── Camera Panel ── */
+.camera-panel{display:flex;flex-direction:column;gap:16px}
+
+.video-wrapper{
+  position:relative;border-radius:20px;overflow:hidden;
+  border:1px solid var(--border);background:var(--surface);
+  box-shadow:0 8px 40px rgba(0,0,0,.5);aspect-ratio:4/3;
+}
+.video-wrapper img{width:100%;height:100%;object-fit:cover;display:block}
+
+.video-wrapper::before,.video-wrapper::after{
+  content:'';position:absolute;width:32px;height:32px;
+  border-color:var(--accent);border-style:solid;border-radius:4px;opacity:.7;z-index:2;
+}
+.video-wrapper::before{top:12px;left:12px;border-width:2px 0 0 2px}
+.video-wrapper::after{bottom:12px;right:12px;border-width:0 2px 2px 0}
+
+.video-overlay{
+  position:absolute;top:12px;right:12px;
+  display:flex;flex-direction:column;gap:6px;z-index:3;
+}
+.badge{
+  padding:4px 10px;border-radius:999px;font-size:.7rem;
+  font-weight:600;letter-spacing:.05em;text-transform:uppercase;
+  backdrop-filter:blur(8px);
+}
+.badge-live{background:rgba(244,63,94,.85);color:#fff}
+.badge-hand{background:rgba(52,211,153,.85);color:#fff;display:none}
+.badge-hand.visible{display:block}
+.badge-speaking{background:rgba(251,146,60,.85);color:#fff;display:none}
+.badge-speaking.visible{display:block;animation:pulse .8s infinite}
+
+/* ── Detection Card ── */
+.detection-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:20px 24px;
+  display:grid;grid-template-columns:auto 1fr auto;
+  align-items:center;gap:20px;
+  box-shadow:0 4px 20px rgba(0,0,0,.3);transition:all .3s;min-height:100px;
+}
+.detection-card.active{border-color:rgba(56,189,248,.4);box-shadow:0 4px 30px rgba(56,189,248,.15)}
+
+.sign-badge{
+  width:72px;height:72px;
+  background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(52,211,153,.2));
+  border:2px solid rgba(56,189,248,.4);border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2.2rem;font-weight:800;color:var(--accent);transition:all .3s;flex-shrink:0;
+}
+.sign-badge.has-sign{background:linear-gradient(135deg,rgba(56,189,248,.3),rgba(52,211,153,.2));box-shadow:var(--glow)}
+
+.detection-info h2{font-size:1.5rem;font-weight:700;color:var(--text);line-height:1}
+.detection-info .hindi-word{font-family:'Noto Sans Devanagari',sans-serif;font-size:1rem;color:var(--accent2);margin-top:4px}
+.detection-info .idle-text{font-size:.95rem;color:var(--muted);font-weight:400}
+.emoji-display{font-size:2.8rem;line-height:1}
+
+.conf-wrap{display:flex;align-items:center;gap:10px;margin-top:8px}
+.conf-bar{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}
+.conf-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease;width:0%}
+.conf-label{font-size:.72rem;color:var(--muted);min-width:38px;text-align:right}
+
+/* ── Session Panel ── */
+.session-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:18px 20px;
+}
+.session-active-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:600;
+  background:rgba(52,211,153,.15);color:var(--accent2);
+  border:1px solid rgba(52,211,153,.3);
+}
+.session-active-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse .8s infinite}
+.session-inactive-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:600;
+  background:rgba(255,255,255,.05);color:var(--muted);
+  border:1px solid var(--border);
+}
+
+.patient-select{
+  width:100%;padding:8px 12px;margin-top:10px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;color:var(--text);font-family:'Sora',sans-serif;
+  font-size:.83rem;outline:none;
+}
+.patient-select:focus{border-color:var(--accent)}
+.patient-select option{background:var(--surface)}
+
+.session-btn-row{display:flex;gap:8px;margin-top:10px}
+
+/* ── Sentence Panel ── */
+.sentence-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:20px 24px;
+  box-shadow:0 4px 20px rgba(0,0,0,.3);
+}
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.panel-title{font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+.btn{
+  padding:6px 14px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);font-family:'Sora',sans-serif;
+  font-size:.75rem;cursor:pointer;transition:all .2s;text-decoration:none;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,.08)}
+.btn-danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(244,63,94,.08)}
+.btn-speak{border-color:rgba(52,211,153,.4);color:var(--accent2)}
+.btn-speak:hover{background:rgba(52,211,153,.12);box-shadow:var(--glow2)}
+.btn-green{border-color:rgba(52,211,153,.4);color:var(--accent2);font-size:.8rem;padding:7px 14px}
+.btn-green:hover{background:rgba(52,211,153,.15)}
+.btn-red{border-color:rgba(244,63,94,.3);color:var(--danger);font-size:.8rem;padding:7px 14px}
+.btn-red:hover{background:rgba(244,63,94,.1)}
+.btn-pain{border-color:rgba(251,146,60,.4);color:var(--warn);font-size:.8rem;padding:7px 14px}
+.btn-pain:hover{background:rgba(251,146,60,.12);box-shadow:0 0 15px rgba(251,146,60,.2)}
+
+/* ── Emergency Button ── */
+.btn-emergency{
+  position:relative;padding:9px 18px;font-size:.85rem;font-weight:700;letter-spacing:.03em;
+  background:linear-gradient(135deg,#f43f5e 0%,#ff5f7a 100%);
+  color:#fff;border:2px solid rgba(244,63,94,.6);
+  border-radius:10px;transition:all .3s cubic-bezier(0.34,1.56,0.64,1);
+  box-shadow:0 4px 20px rgba(244,63,94,.3),inset 0 1px 0 rgba(255,255,255,.2);
+  overflow:hidden;
+}
+.btn-emergency::before{
+  content:'';
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  border-radius:10px;
+  animation:shimmer 2s infinite;
+}
+.btn-emergency::after{
+  content:'';
+  position:absolute;inset:-1px;
+  background:radial-gradient(circle,rgba(244,63,94,.5) 0%,transparent 70%);
+  border-radius:10px;
+  opacity:0;pointer-events:none;
+  transition:opacity .3s;
+}
+.btn-emergency:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 30px rgba(244,63,94,.5),inset 0 1px 0 rgba(255,255,255,.25);
+  background:linear-gradient(135deg,#ff1744 0%,#ff6e7e 100%);
+}
+.btn-emergency:active{
+  transform:translateY(0);
+  box-shadow:0 2px 10px rgba(244,63,94,.4),inset 0 2px 4px rgba(0,0,0,.2);
+}
+.btn-emergency.active{
+  animation:emergencyPulse 1.2s cubic-bezier(0.4,0,0.6,1) infinite;
+  background:linear-gradient(135deg,#ff1744 0%,#ff5f7a 100%);
+  box-shadow:0 0 20px rgba(244,63,94,.8),0 0 40px rgba(244,63,94,.4),inset 0 1px 0 rgba(255,255,255,.2);
+}
+@keyframes shimmer{
+  0%{transform:translateX(-100%)}
+  100%{transform:translateX(100%)}
+}
+@keyframes emergencyPulse{
+  0%,100%{
+    box-shadow:0 0 20px rgba(244,63,94,.8),0 0 40px rgba(244,63,94,.4),inset 0 1px 0 rgba(255,255,255,.2);
+    transform:scale(1);
+  }
+  50%{
+    box-shadow:0 0 30px rgba(244,63,94,1),0 0 60px rgba(244,63,94,.6),inset 0 1px 0 rgba(255,255,255,.2);
+    transform:scale(1.05);
+  }
+}
+
+/* ── Pain Locator Modal ── */
+.pain-modal-overlay{
+  display:none;position:fixed;inset:0;z-index:1000;
+  background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+  align-items:center;justify-content:center;padding:16px;
+}
+.pain-modal-overlay.open{display:flex}
+.pain-modal{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:24px;padding:28px 32px;max-width:680px;width:100%;
+  box-shadow:0 30px 80px rgba(0,0,0,.7);position:relative;
+  animation:fadeIn .25s ease;
+}
+.pain-modal-header{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;
+}
+.pain-modal-title{
+  font-size:1.1rem;font-weight:700;
+  background:linear-gradient(90deg,var(--warn),#f87171);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.pain-modal-close{
+  background:rgba(255,255,255,.07);border:1px solid var(--border);
+  color:var(--muted);border-radius:8px;padding:4px 10px;cursor:pointer;
+  font-size:1rem;transition:.2s;
+}
+.pain-modal-close:hover{color:var(--text);background:rgba(255,255,255,.12)}
+
+.pain-body-container{
+  display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;
+}
+.pain-svg-wrap{
+  flex:1;min-width:240px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:16px;padding:16px;text-align:center;
+}
+.pain-svg-wrap svg{max-width:260px;width:100%;cursor:crosshair}
+
+.pain-result-panel{
+  flex:1;min-width:200px;display:flex;flex-direction:column;gap:12px;
+}
+.pain-instruction{
+  font-size:.82rem;color:var(--muted);line-height:1.5;
+  padding:12px 14px;background:rgba(251,146,60,.07);
+  border:1px solid rgba(251,146,60,.2);border-radius:12px;
+}
+.pain-result-box{
+  display:none;flex-direction:column;gap:10px;
+  background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.25);
+  border-radius:14px;padding:16px;
+}
+.pain-result-box.visible{display:flex}
+.pain-result-emoji{font-size:2.5rem;text-align:center}
+.pain-result-name{
+  font-size:1.25rem;font-weight:700;color:#f87171;text-align:center;
+}
+.pain-result-name-hi{
+  font-family:'Noto Sans Devanagari',sans-serif;
+  font-size:1rem;color:var(--accent2);text-align:center;margin-top:2px;
+}
+.pain-result-desc{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.5}
+.pain-clear-btn{
+  margin-top:4px;background:rgba(255,255,255,.05);
+  border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;padding:6px 12px;cursor:pointer;font-size:.78rem;
+  font-family:'Sora',sans-serif;transition:.2s;
+}
+.pain-clear-btn:hover{color:var(--text);border-color:var(--accent)}
+
+/* Free-click pain locator */
+#bodySvg{cursor:crosshair;user-select:none;-webkit-user-select:none;}
+#bodySvg .body-outline{pointer-events:none}
+.pain-cursor-hint{
+  font-size:.72rem;color:var(--warn);text-align:center;margin-top:6px;
+  opacity:.85;letter-spacing:.02em;
+}
+/* Pain pin marker */
+#painPin{display:none;pointer-events:none}
+/* Ripple effect on click */
+.pain-ripple{animation:rippleOut .5s ease forwards;pointer-events:none}
+@keyframes rippleOut{
+  from{r:8;opacity:.8}
+  to{r:28;opacity:0}
+}
+/* Region highlight flash */
+.region-flash{animation:regionFlash .4s ease forwards;pointer-events:none}
+@keyframes regionFlash{
+  0%{opacity:.55} 50%{opacity:.3} 100%{opacity:0}
+}
+
+.sentence-en{
+  font-size:1.1rem;font-weight:500;color:var(--text);line-height:1.5;
+  min-height:36px;padding:10px 14px;
+  background:rgba(56,189,248,.06);border-radius:10px;
+  border-left:3px solid var(--accent);transition:all .3s;
+}
+.sentence-en.empty{color:var(--muted);font-style:italic;font-size:.9rem;border-left-color:var(--surface2)}
+.sentence-hi{
+  font-family:'Noto Sans Devanagari',sans-serif;font-size:1rem;color:var(--accent2);
+  line-height:1.6;min-height:28px;padding:8px 14px;
+  background:rgba(52,211,153,.05);border-radius:10px;
+  border-left:3px solid var(--accent2);margin-top:8px;transition:all .3s;
+}
+.sentence-hi.empty{display:none}
+.sentence-actions{display:flex;gap:8px;margin-top:12px}
+
+/* ── Right Sidebar ── */
+.sidebar{display:flex;flex-direction:column;gap:16px}
+
+/* ── Signs Panel ── */
+.signs-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:20px;box-shadow:0 4px 20px rgba(0,0,0,.3);
+}
+.signs-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:6px;margin-top:14px;max-height:280px;overflow-y:auto;padding-right:2px;
+}
+.signs-grid::-webkit-scrollbar{width:4px}
+.signs-grid::-webkit-scrollbar-track{background:transparent}
+.signs-grid::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sign-tile{
+  background:var(--surface2);border:1px solid rgba(255,255,255,.05);
+  border-radius:10px;padding:8px 6px;text-align:center;cursor:default;transition:all .2s;
+}
+.sign-tile:hover{border-color:rgba(56,189,248,.3);transform:translateY(-1px)}
+.sign-tile.detected{background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.5);box-shadow:0 0 15px rgba(56,189,248,.2)}
+.sign-tile-letter{font-size:1.1rem;font-weight:700;color:var(--accent);line-height:1}
+.sign-tile-emoji{font-size:1.1rem}
+.sign-tile-word{font-size:.65rem;color:var(--muted);margin-top:2px;line-height:1.2}
+
+/* ── History Panel ── */
+.history-panel{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:20px;box-shadow:0 4px 20px rgba(0,0,0,.3);flex:1;
+}
+.history-list{
+  margin-top:14px;display:flex;flex-direction:column;gap:8px;
+  max-height:200px;overflow-y:auto;
+}
+.history-item{
+  background:var(--surface2);border-radius:10px;padding:10px 12px;
+  border:1px solid rgba(255,255,255,.04);animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.history-en{font-size:.82rem;color:var(--text);line-height:1.4}
+.history-hi{font-family:'Noto Sans Devanagari',sans-serif;font-size:.75rem;color:var(--accent2);margin-top:3px}
+.history-meta{font-size:.65rem;color:var(--muted);margin-top:4px}
+.empty-history{text-align:center;color:var(--muted);font-size:.8rem;padding:20px 0}
+
+/* ── Footer ── */
+footer{
+  position:relative;z-index:1;text-align:center;padding:14px;
+  border-top:1px solid var(--border);color:var(--muted);font-size:.73rem;
+}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+main{animation:fadeIn .5s ease}
+
+/* TTS waveform */
+.waveform{display:flex;align-items:center;gap:3px;height:20px;padding:0 4px}
+.wave-bar{width:3px;border-radius:2px;background:var(--warn);animation:wave .8s ease-in-out infinite}
+.wave-bar:nth-child(1){height:8px;animation-delay:0s}
+.wave-bar:nth-child(2){height:16px;animation-delay:.1s}
+.wave-bar:nth-child(3){height:12px;animation-delay:.2s}
+.wave-bar:nth-child(4){height:18px;animation-delay:.15s}
+.wave-bar:nth-child(5){height:10px;animation-delay:.05s}
+@keyframes wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.3)}}
+.speaking-indicator{display:none;align-items:center;gap:8px;font-size:.78rem;color:var(--warn)}
+.speaking-indicator.visible{display:flex}
+
+@media(max-width:900px){
+  main{grid-template-columns:1fr}
+  .sidebar{order:2}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🤟</div>
+    <div class="logo-text">
+      <h1>ISL Healthcare Assistant</h1>
+      <p>Indian Sign Language · Healthcare Communication</p>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="speaking-indicator" id="speakingIndicator">
+      <div class="waveform">
+        <div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div><div class="wave-bar"></div>
+        <div class="wave-bar"></div>
+      </div>
+      Speaking...
+    </div>
+    <div class="header-nav">
+      <a href="{{ url_for('dashboard') }}" class="nav-link">📊 Dashboard</a>
+      {% if user.role != 'patient' %}
+      <a href="{{ url_for('patient_register') }}" class="nav-link">➕ Patient</a>
+      {% endif %}
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Initializing...</span>
+    </div>
+    <span style="font-size:.78rem;color:var(--muted)">{{ user.full_name }}</span>
+    <button onclick="showLogoutConfirm()" class="btn-logout">Logout</button>
+  </div>
+</header>
+
+<!-- ══ LOGOUT CONFIRMATION MODAL ═════════════════════════════════════ -->
+<div class="logout-modal-overlay" id="logoutModal">
+  <div class="logout-modal">
+    <div class="logout-modal-header">
+      <div class="logout-modal-title">⚠️ Confirm Logout</div>
+    </div>
+    <div class="logout-modal-body">
+      <p>Are you sure you want to logout? You will need to login again to access the application.</p>
+    </div>
+    <div class="logout-modal-footer">
+      <button class="logout-btn logout-btn-cancel" onclick="hideLogoutConfirm()">✕ Cancel</button>
+      <button class="logout-btn logout-btn-confirm" onclick="confirmLogout()">✓ Yes, Logout</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <!-- LEFT: Camera + Detection -->
+  <div class="camera-panel">
+
+    <!-- Video Feed -->
+    <div class="video-wrapper">
+      <img src="{{ url_for('video_feed') }}" alt="Camera Feed" id="videoFeed">
+      <div class="video-overlay">
+        <span class="badge badge-live">● LIVE</span>
+        <span class="badge badge-hand" id="handBadge">Hand Detected</span>
+        <span class="badge badge-speaking" id="speakBadge">🔊 Speaking</span>
+      </div>
+    </div>
+
+    <!-- Session Manager -->
+    <div class="session-panel">
+      <div class="panel-header">
+        <span class="panel-title">Session & Model</span>
+        <span id="sessionBadge" class="session-inactive-badge">⬤ No Active Session</span>
+      </div>
+      <!-- Model Selection Removed per user request -->
+      <select id="patientSelect" class="patient-select">
+        <option value="">— Select Patient (optional) —</option>
+        {% for p in patients %}
+        <option value="{{ p.patient_id }}"
+          {% if active_patient_id == p.patient_id %}selected{% endif %}>
+          {{ p.full_name }} ({{ p.patient_id }})
+        </option>
+        {% endfor %}
+      </select>
+      <div class="session-btn-row">
+        <button class="btn btn-green" onclick="startSession()" id="btnStart">▶ Start Session</button>
+        <button class="btn btn-red"   onclick="endSession()"   id="btnEnd" disabled>■ End Session</button>
+        <button class="btn btn-emergency" id="emergencyBtn" onclick="toggleEmergency()">🚨 Emergency Alert</button>
+        <button class="btn btn-pain" id="painLocatorBtn" onclick="openPainLocator()">🫁 Pain Locator</button>
+      </div>
+      <div id="sessionInfo" style="margin-top:8px;font-size:.72rem;color:var(--muted)"></div>
+    </div>
+
+    <!-- Current Detection Card -->
+    <div class="detection-card" id="detectionCard">
+      <div class="sign-badge" id="signBadge">?</div>
+      <div class="detection-info">
+        <div id="detectedWord" class="idle-text">Show a healthcare gesture to the camera...</div>
+        <div class="hindi-word" id="hindiWord" style="display:none;"></div>
+        <div class="conf-wrap" id="confWrap" style="display:none;">
+          <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+          <span class="conf-label" id="confLabel">0%</span>
+        </div>
+      </div>
+      <div class="emoji-display" id="emojiDisplay">👐</div>
+    </div>
+
+    <!-- Sentence Output -->
+    <div class="sentence-panel">
+      <div class="panel-header">
+        <span class="panel-title">Sentence Output</span>
+        <button class="btn btn-danger" onclick="clearSentence()">✕ Clear</button>
+      </div>
+      <div class="sentence-en empty" id="sentenceEn">No sentence yet — make a gesture to begin</div>
+      <div class="sentence-hi empty" id="sentenceHi"></div>
+      <div class="sentence-actions">
+        <button class="btn btn-speak" id="speakBtn" onclick="speakNow()">🔊 Speak Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Sidebar -->
+  <div class="sidebar">
+    <!-- Signs Reference -->
+    <div class="signs-panel">
+      <div class="panel-header">
+        <span class="panel-title">Healthcare Signs</span>
+        <span style="font-size:.72rem;color:var(--muted)">{{ healthcare_signs|length }} gestures</span>
+      </div>
+      <div class="signs-grid">
+        {% for letter, (english, hindi, emoji) in healthcare_signs.items() %}
+        <div class="sign-tile" id="tile-{{ letter }}" title="{{ hindi }}">
+          <div style="display:flex;align-items:center;justify-content:center;gap:4px">
+            <span class="sign-tile-letter">{{ letter }}</span>
+            <span class="sign-tile-emoji">{{ emoji }}</span>
+          </div>
+          <div class="sign-tile-word">{{ english }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-panel">
+      <div class="panel-header">
+        <span class="panel-title">Session History</span>
+        <button class="btn" onclick="clearHistory()">Clear</button>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="empty-history" id="emptyHistory">No gestures detected yet</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  ISL Healthcare Assistant — Helping patients communicate with healthcare staff &nbsp;·&nbsp; Press C to clear sentence
+  &nbsp;·&nbsp; Logged in as <strong>{{ user.username }}</strong>
+</footer>
+
+<!-- ══ BODY PAIN LOCATOR MODAL ══════════════════════════════════════════ -->
+<div class="pain-modal-overlay" id="painModal">
+  <div class="pain-modal">
+    <div class="pain-modal-header">
+      <div class="pain-modal-title">🫁 Body Pain Locator</div>
+      <button class="pain-modal-close" onclick="closePainLocator()">✕ Close</button>
+    </div>
+    <div class="pain-body-container">
+
+      <!-- SVG Body Diagram — click ANYWHERE on body -->
+      <div class="pain-svg-wrap">
+        <svg viewBox="0 0 200 420" xmlns="http://www.w3.org/2000/svg" id="bodySvg" onclick="handleBodyClick(event)">
+          <!-- ── Body outline shapes (class body-outline, non-interactive) ── -->
+          <!-- Head -->
+          <ellipse class="body-outline" cx="100" cy="38" rx="26" ry="30" fill="#1a2a40" stroke="rgba(99,179,237,0.35)" stroke-width="1.5"/>
+          <!-- Neck -->
+          <rect  class="body-outline" x="91" y="66" width="18" height="18" rx="4" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Torso -->
+          <rect  class="body-outline" x="62" y="84" width="76" height="100" rx="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Upper Arm -->
+          <rect  class="body-outline" x="36" y="88" width="26" height="56" rx="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Upper Arm -->
+          <rect  class="body-outline" x="138" y="88" width="26" height="56" rx="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Lower Arm -->
+          <rect  class="body-outline" x="30" y="146" width="22" height="52" rx="8" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Lower Arm -->
+          <rect  class="body-outline" x="148" y="146" width="22" height="52" rx="8" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Hand -->
+          <ellipse class="body-outline" cx="41" cy="210" rx="13" ry="11" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Hand -->
+          <ellipse class="body-outline" cx="159" cy="210" rx="13" ry="11" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Pelvis / Lower torso -->
+          <rect  class="body-outline" x="65" y="182" width="70" height="36" rx="8" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Upper Leg -->
+          <rect  class="body-outline" x="66" y="216" width="32" height="72" rx="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Upper Leg -->
+          <rect  class="body-outline" x="102" y="216" width="32" height="72" rx="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Lower Leg -->
+          <rect  class="body-outline" x="68" y="290" width="28" height="68" rx="8" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Lower Leg -->
+          <rect  class="body-outline" x="104" y="290" width="28" height="68" rx="8" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Left Foot -->
+          <ellipse class="body-outline" cx="82" cy="368" rx="18" ry="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+          <!-- Right Foot -->
+          <ellipse class="body-outline" cx="118" cy="368" rx="18" ry="10" fill="#1a2a40" stroke="rgba(99,179,237,0.3)" stroke-width="1.5"/>
+
+          <!-- Face details -->
+          <circle class="body-outline" cx="91" cy="32" r="3" fill="rgba(99,179,237,0.45)"/>
+          <circle class="body-outline" cx="109" cy="32" r="3" fill="rgba(99,179,237,0.45)"/>
+          <path   class="body-outline" d="M 93 46 Q 100 51 107 46" stroke="rgba(99,179,237,0.45)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+          <!-- Subtle region labels (faint, always visible) -->
+          <text x="100" y="18"  text-anchor="middle" fill="rgba(99,179,237,0.25)" font-size="5.5" font-family="Sora,sans-serif">HEAD</text>
+          <text x="100" y="80"  text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="5"   font-family="Sora,sans-serif">NECK</text>
+          <text x="100" y="125" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="5"   font-family="Sora,sans-serif">CHEST</text>
+          <text x="100" y="165" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="5"   font-family="Sora,sans-serif">ABDOMEN</text>
+          <text x="49"  y="100" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="4.5" font-family="Sora,sans-serif">L.ARM</text>
+          <text x="151" y="100" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="4.5" font-family="Sora,sans-serif">R.ARM</text>
+          <text x="82"  y="250" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="4.5" font-family="Sora,sans-serif">L.LEG</text>
+          <text x="118" y="250" text-anchor="middle" fill="rgba(99,179,237,0.2)"  font-size="4.5" font-family="Sora,sans-serif">R.LEG</text>
+
+          <!-- Pain pin — placed on click, updated dynamically -->
+          <g id="painPin">
+            <!-- Shadow -->
+            <ellipse id="pinShadow" cx="0" cy="0" rx="7" ry="3" fill="rgba(0,0,0,0.4)" transform="translate(0,12)"/>
+            <!-- Pin body -->
+            <circle id="pinCircle" cx="0" cy="-8" r="9" fill="#f43f5e" stroke="white" stroke-width="2"/>
+            <!-- Pin point -->
+            <polygon id="pinPoint" points="0,4 -5,-4 5,-4" fill="#f43f5e"/>
+            <!-- Cross inside pin -->
+            <line x1="-4" y1="-8" x2="4" y2="-8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <line x1="0" y1="-12" x2="0" y2="-4" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Ripple group — added/removed dynamically -->
+          <g id="rippleGroup"></g>
+        </svg>
+        <div class="pain-cursor-hint">👆 Tap anywhere on the body to mark pain</div>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="pain-result-panel">
+        <div class="pain-instruction">
+          👆 <strong>Tap anywhere</strong> on the body diagram — even between regions — to pin the exact spot that hurts.<br><br>
+          The system will detect the nearest body part and show it here in English &amp; Hindi.
+        </div>
+        <div class="pain-result-box" id="painResultBox">
+          <div class="pain-result-emoji" id="painEmoji">🤕</div>
+          <div class="pain-result-name" id="painPartName">—</div>
+          <div class="pain-result-name-hi" id="painPartNameHi">—</div>
+          <div class="pain-result-desc" id="painPartDesc">—</div>
+          <button class="pain-clear-btn" onclick="clearPainSelection()">✕ Clear Selection</button>
+        </div>
+        <div id="painHistoryList" style="display:none;">
+          <div style="font-size:.72rem;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.08em">Pain Log (this session)</div>
+          <div id="painLogItems" style="display:flex;flex-direction:column;gap:5px;max-height:150px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Emergency beep element (served by Flask)
+const emergencyAudio = document.createElement('audio');
+emergencyAudio.id = 'emergencyBeep';
+emergencyAudio.src = '/sound/hospital_beeps.mp3';
+emergencyAudio.loop = true;
+document.body.appendChild(emergencyAudio);
+
+let emergencyManual = false;
+
+async function toggleEmergency() {
+  emergencyManual = !emergencyManual;
+  const btn = document.getElementById('emergencyBtn');
+  try {
+    await fetch('/alert/emergency', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ action: emergencyManual ? 'start' : 'stop' })
+    });
+  } catch (e) {
+    console.error('Emergency API failed', e);
+  }
+  if (emergencyManual) {
+    btn.classList.add('active');
+    try { await emergencyAudio.play(); } catch(e) { console.warn('Autoplay blocked'); }
+  } else {
+    btn.classList.remove('active');
+    emergencyAudio.pause();
+    emergencyAudio.currentTime = 0;
+  }
+}
+
+/* ── Logout Confirmation ── */
+function showLogoutConfirm() {
+  document.getElementById('logoutModal').classList.add('open');
+}
+
+function hideLogoutConfirm() {
+  document.getElementById('logoutModal').classList.remove('open');
+}
+
+function confirmLogout() {
+  window.location.href = '{{ url_for("logout") }}';
+}
+
+/* Close modal on Escape key */
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    hideLogoutConfirm();
+  }
+});
+let lastSentenceEn = '';
+let historyShown   = [];
+let activeSessionId = '{{ active_patient_id or "" }}' ? null : null;
+
+// ── Session Management ──────────────────────────────────────────────────────
+async function startSession() {
+  const patientId = document.getElementById('patientSelect').value;
+  const res = await fetch('/session/start', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ patient_id: patientId })
+  });
+  const data = await res.json();
+  activeSessionId = data.session_id;
+
+  const badge = document.getElementById('sessionBadge');
+  badge.className = 'session-active-badge';
+  const patName = document.getElementById('patientSelect')
+      .options[document.getElementById('patientSelect').selectedIndex].text;
+  badge.innerHTML = '<span class="dot"></span> Recording';
+
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnEnd').disabled   = false;
+  document.getElementById('patientSelect').disabled = true;
+  document.getElementById('sessionInfo').textContent =
+    `Session ID: ${data.session_id} · Patient: ${patName}`;
+}
+
+async function endSession() {
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = '/session/end';
+  form.style.display = 'none';
+  document.body.appendChild(form);
+  form.submit();
+}
+
+// ── Status Polling ──────────────────────────────────────────────────────────
+async function fetchStatus() {
+  try {
+    const res  = await fetch('/status');
+    const data = await res.json();
+    updateUI(data);
+  } catch(e) {}
+}
+
+function updateUI(data) {
+  const hasHand    = data.hand_detected;
+  const hasSign    = data.label && data.english;
+  const isSpeaking = data.tts_speaking;
+
+  const dot  = document.getElementById('statusDot');
+  const txt  = document.getElementById('statusText');
+  const speakingIndicator = document.getElementById('speakingIndicator');
+  const speakBadge = document.getElementById('speakBadge');
+  const handBadge  = document.getElementById('handBadge');
+
+  if (isSpeaking) {
+    dot.className = 'status-dot speaking';
+    txt.textContent = 'Speaking';
+    speakingIndicator.classList.add('visible');
+    speakBadge.classList.add('visible');
+  } else if (hasHand) {
+    dot.className = 'status-dot active';
+    txt.textContent = 'Hand Detected';
+    speakingIndicator.classList.remove('visible');
+    speakBadge.classList.remove('visible');
+  } else {
+    dot.className = 'status-dot';
+    txt.textContent = 'Waiting for gesture';
+    speakingIndicator.classList.remove('visible');
+    speakBadge.classList.remove('visible');
+  }
+
+  handBadge.classList.toggle('visible', hasHand);
+
+  // Detection card
+  const card      = document.getElementById('detectionCard');
+  const badge     = document.getElementById('signBadge');
+  const wordEl    = document.getElementById('detectedWord');
+  const hindiEl   = document.getElementById('hindiWord');
+  const confWrap  = document.getElementById('confWrap');
+  const confFill  = document.getElementById('confFill');
+  const confLabel = document.getElementById('confLabel');
+  const emojiEl   = document.getElementById('emojiDisplay');
+
+  if (hasSign) {
+    card.classList.add('active');
+    badge.textContent = data.label;
+    badge.classList.add('has-sign');
+    wordEl.textContent = data.english;
+    wordEl.className = '';
+    hindiEl.textContent = data.hindi;
+    hindiEl.style.display = 'block';
+    confWrap.style.display = 'flex';
+    confFill.style.width = data.confidence + '%';
+    confLabel.textContent = data.confidence + '%';
+    emojiEl.textContent = data.emoji || '🤟';
+    document.querySelectorAll('.sign-tile').forEach(t => t.classList.remove('detected'));
+    const tile = document.getElementById('tile-' + data.label);
+    if (tile) tile.classList.add('detected');
+  } else {
+    card.classList.remove('active');
+    badge.textContent = '?';
+    badge.classList.remove('has-sign');
+    wordEl.textContent = 'Show a healthcare gesture to the camera...';
+    wordEl.className = 'idle-text';
+    hindiEl.style.display = 'none';
+    confWrap.style.display = 'none';
+    confFill.style.width = '0%';
+    emojiEl.textContent = '👐';
+    document.querySelectorAll('.sign-tile').forEach(t => t.classList.remove('detected'));
+  }
+
+  // Sentence
+  const sentEn = document.getElementById('sentenceEn');
+  const sentHi = document.getElementById('sentenceHi');
+  if (data.sentence_en) {
+    sentEn.textContent = data.sentence_en;
+    sentEn.className = 'sentence-en';
+    sentHi.textContent = data.sentence_hi || '';
+    sentHi.className = data.sentence_hi ? 'sentence-hi' : 'sentence-hi empty';
+  } else {
+    sentEn.textContent = 'No sentence yet — make a gesture to begin';
+    sentEn.className = 'sentence-en empty';
+    sentHi.className = 'sentence-hi empty';
+  }
+
+  // History
+  if (data.history && data.history.length > 0) {
+    const list  = document.getElementById('historyList');
+    const empty = document.getElementById('emptyHistory');
+    if (empty) empty.style.display = 'none';
+    const newItems = data.history.filter(h => !historyShown.includes(h.time + h.en));
+    newItems.forEach(item => {
+      historyShown.push(item.time + item.en);
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerHTML = `
+        <div class="history-en">${item.emoji || ''} ${item.en}</div>
+        <div class="history-hi">${item.hi || ''}</div>
+        <div class="history-meta">${item.time}</div>`;
+      list.insertBefore(div, list.firstChild);
+    });
+  }
+}
+
+async function clearSentence() {
+  await fetch('/clear', { method: 'POST' });
+  document.getElementById('sentenceEn').textContent = 'No sentence yet — make a gesture to begin';
+  document.getElementById('sentenceEn').className = 'sentence-en empty';
+  document.getElementById('sentenceHi').className = 'sentence-hi empty';
+}
+
+async function speakNow() {
+  const en = document.getElementById('sentenceEn').textContent;
+  const hi = document.getElementById('sentenceHi').textContent;
+  if (en && !document.getElementById('sentenceEn').classList.contains('empty')) {
+    await fetch('/speak', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ en, hi })
+    });
+  }
+}
+
+function clearHistory() {
+  document.getElementById('historyList').innerHTML =
+    '<div class="empty-history" id="emptyHistory">No gestures detected yet</div>';
+  historyShown = [];
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'c' || e.key === 'C') clearSentence();
+  if (e.key === 'Escape') closePainLocator();
+});
+
+// ── Body Pain Locator — Free Click Anywhere ─────────────────────────────────
+const painLog = [];
+
+// Region map: each entry = { part, parthi, emoji, desc, zones: [{test: fn}] }
+// SVG viewBox is 200 x 420. Zones are checked in order; first match wins.
+// For regions that don't fall inside body shapes, we use nearest-centroid fallback.
+const BODY_REGIONS = [
+  // ── Head / Face ──
+  { part:'Head / Forehead',   parthi:'सिर / माथा',         emoji:'🤕', desc:'Skull, scalp, forehead or head area',
+    zones:[{test:(x,y)=>ellipseHit(x,y,100,38,26,30)}] },
+  { part:'Eyes',              parthi:'आँखें',               emoji:'👁️', desc:'Eye, orbital or vision area',
+    zones:[{test:(x,y)=>y>=28&&y<=40&&x>=82&&x<=118}] },
+  { part:'Nose / Face',       parthi:'नाक / चेहरा',        emoji:'😷', desc:'Nose, cheeks or facial area',
+    zones:[{test:(x,y)=>y>=40&&y<=55&&x>=88&&x<=112}] },
+  { part:'Jaw / Mouth',       parthi:'जबड़ा / मुँह',        emoji:'😬', desc:'Jaw, teeth, mouth or chin area',
+    zones:[{test:(x,y)=>y>=52&&y<=68&&x>=85&&x<=115}] },
+
+  // ── Neck ──
+  { part:'Neck / Throat',     parthi:'गर्दन / गला',        emoji:'🦴', desc:'Neck, cervical spine or throat',
+    zones:[{test:(x,y)=>y>=66&&y<=84&&x>=88&&x<=112}] },
+
+  // ── Shoulders ──
+  { part:'Left Shoulder',     parthi:'बायाँ कंधा',         emoji:'💪', desc:'Left shoulder joint or muscle',
+    zones:[{test:(x,y)=>x>=36&&x<=62&&y>=84&&y<=110}] },
+  { part:'Right Shoulder',    parthi:'दायाँ कंधा',         emoji:'💪', desc:'Right shoulder joint or muscle',
+    zones:[{test:(x,y)=>x>=138&&x<=164&&y>=84&&y<=110}] },
+
+  // ── Chest / Upper Back ──
+  { part:'Chest',             parthi:'छाती',               emoji:'❤️', desc:'Chest, sternum or heart area',
+    zones:[{test:(x,y)=>x>=62&&x<=138&&y>=84&&y<=130}] },
+
+  // ── Upper Arms ──
+  { part:'Left Upper Arm',    parthi:'बायाँ ऊपरी बाँह',   emoji:'💪', desc:'Left upper arm or bicep',
+    zones:[{test:(x,y)=>x>=36&&x<=62&&y>=110&&y<=146}] },
+  { part:'Right Upper Arm',   parthi:'दायाँ ऊपरी बाँह',   emoji:'💪', desc:'Right upper arm or bicep',
+    zones:[{test:(x,y)=>x>=138&&x<=164&&y>=110&&y<=146}] },
+
+  // ── Abdomen / Stomach ──
+  { part:'Abdomen / Stomach', parthi:'पेट / उदर',          emoji:'🤢', desc:'Stomach, belly or abdominal area',
+    zones:[{test:(x,y)=>x>=62&&x<=138&&y>=130&&y<=182}] },
+
+  // ── Lower Arms / Elbows ──
+  { part:'Left Lower Arm / Elbow', parthi:'बायाँ कोहनी / बाँह', emoji:'🦴', desc:'Left elbow, forearm or lower arm',
+    zones:[{test:(x,y)=>x>=30&&x<=52&&y>=146&&y<=198}] },
+  { part:'Right Lower Arm / Elbow',parthi:'दायाँ कोहनी / बाँह', emoji:'🦴', desc:'Right elbow, forearm or lower arm',
+    zones:[{test:(x,y)=>x>=148&&x<=170&&y>=146&&y<=198}] },
+
+  // ── Wrists / Hands ──
+  { part:'Left Hand / Wrist', parthi:'बाया हाथ / कलाई',   emoji:'✋', desc:'Left hand, wrist or fingers',
+    zones:[{test:(x,y)=>ellipseHit(x,y,41,210,13,11)||(x>=30&&x<=52&&y>=198&&y<=222)}] },
+  { part:'Right Hand / Wrist',parthi:'दाया हाथ / कलाई',   emoji:'✋', desc:'Right hand, wrist or fingers',
+    zones:[{test:(x,y)=>ellipseHit(x,y,159,210,13,11)||(x>=148&&x<=170&&y>=198&&y<=222)}] },
+
+  // ── Lower Back / Pelvis / Hip ──
+  { part:'Lower Back / Hip',  parthi:'पीठ / कमर / कूल्हा', emoji:'🦴', desc:'Lower back, lumbar spine or hip area',
+    zones:[{test:(x,y)=>x>=65&&x<=135&&y>=182&&y<=218}] },
+
+  // ── Upper Legs / Thighs ──
+  { part:'Left Thigh',        parthi:'बायाँ जाँघ',         emoji:'🦵', desc:'Left thigh or upper leg',
+    zones:[{test:(x,y)=>x>=66&&x<=98&&y>=218&&y<=280}] },
+  { part:'Right Thigh',       parthi:'दायाँ जाँघ',         emoji:'🦵', desc:'Right thigh or upper leg',
+    zones:[{test:(x,y)=>x>=102&&x<=134&&y>=218&&y<=280}] },
+
+  // ── Knees ──
+  { part:'Left Knee',         parthi:'बायाँ घुटना',        emoji:'🦵', desc:'Left knee joint or kneecap',
+    zones:[{test:(x,y)=>x>=66&&x<=98&&y>=280&&y<=304}] },
+  { part:'Right Knee',        parthi:'दायाँ घुटना',        emoji:'🦵', desc:'Right knee joint or kneecap',
+    zones:[{test:(x,y)=>x>=102&&x<=134&&y>=280&&y<=304}] },
+
+  // ── Lower Legs / Shins / Calves ──
+  { part:'Left Shin / Calf',  parthi:'बायाँ पिंडली',       emoji:'🦵', desc:'Left shin, calf or lower leg',
+    zones:[{test:(x,y)=>x>=68&&x<=96&&y>=304&&y<=358}] },
+  { part:'Right Shin / Calf', parthi:'दायाँ पिंडली',       emoji:'🦵', desc:'Right shin, calf or lower leg',
+    zones:[{test:(x,y)=>x>=104&&x<=132&&y>=304&&y<=358}] },
+
+  // ── Feet / Ankles ──
+  { part:'Left Foot / Ankle', parthi:'बायाँ पाँव / टखना',  emoji:'🦶', desc:'Left foot, ankle or toes',
+    zones:[{test:(x,y)=>ellipseHit(x,y,82,368,18,10)||(x>=64&&x<=100&&y>=355&&y<=380)}] },
+  { part:'Right Foot / Ankle',parthi:'दायाँ पाँव / टखना',  emoji:'🦶', desc:'Right foot, ankle or toes',
+    zones:[{test:(x,y)=>ellipseHit(x,y,118,368,18,10)||(x>=100&&x<=136&&y>=355&&y<=380)}] },
+];
+
+// Region centroids for nearest-neighbour fallback
+const REGION_CENTROIDS = [
+  {part:'Head / Forehead',    parthi:'सिर / माथा',          emoji:'🤕', cx:100, cy:25},
+  {part:'Eyes',               parthi:'आँखें',                emoji:'👁️', cx:100, cy:33},
+  {part:'Nose / Face',        parthi:'नाक / चेहरा',         emoji:'😷', cx:100, cy:47},
+  {part:'Jaw / Mouth',        parthi:'जबड़ा / मुँह',         emoji:'😬', cx:100, cy:60},
+  {part:'Neck / Throat',      parthi:'गर्दन / गला',         emoji:'🦴', cx:100, cy:75},
+  {part:'Left Shoulder',      parthi:'बायाँ कंधा',          emoji:'💪', cx:49,  cy:95},
+  {part:'Right Shoulder',     parthi:'दायाँ कंधा',          emoji:'💪', cx:151, cy:95},
+  {part:'Chest',              parthi:'छाती',                emoji:'❤️', cx:100, cy:108},
+  {part:'Left Upper Arm',     parthi:'बायाँ ऊपरी बाँह',    emoji:'💪', cx:49,  cy:128},
+  {part:'Right Upper Arm',    parthi:'दायाँ ऊपरी बाँह',    emoji:'💪', cx:151, cy:128},
+  {part:'Abdomen / Stomach',  parthi:'पेट / उदर',           emoji:'🤢', cx:100, cy:156},
+  {part:'Left Lower Arm / Elbow', parthi:'बायाँ कोहनी / बाँह', emoji:'🦴', cx:41, cy:172},
+  {part:'Right Lower Arm / Elbow',parthi:'दायाँ कोहनी / बाँह', emoji:'🦴', cx:159,cy:172},
+  {part:'Lower Back / Hip',   parthi:'पीठ / कमर / कूल्हा', emoji:'🦴', cx:100, cy:196},
+  {part:'Left Hand / Wrist',  parthi:'बाया हाथ / कलाई',    emoji:'✋', cx:41,  cy:210},
+  {part:'Right Hand / Wrist', parthi:'दाया हाथ / कलाई',    emoji:'✋', cx:159, cy:210},
+  {part:'Left Thigh',         parthi:'बायाँ जाँघ',          emoji:'🦵', cx:82,  cy:249},
+  {part:'Right Thigh',        parthi:'दायाँ जाँघ',          emoji:'🦵', cx:118, cy:249},
+  {part:'Left Knee',          parthi:'बायाँ घुटना',         emoji:'🦵', cx:82,  cy:292},
+  {part:'Right Knee',         parthi:'दायाँ घुटना',         emoji:'🦵', cx:118, cy:292},
+  {part:'Left Shin / Calf',   parthi:'बायाँ पिंडली',        emoji:'🦵', cx:82,  cy:325},
+  {part:'Right Shin / Calf',  parthi:'दायाँ पिंडली',        emoji:'🦵', cx:118, cy:325},
+  {part:'Left Foot / Ankle',  parthi:'बायाँ पाँव / टखना',  emoji:'🦶', cx:82,  cy:368},
+  {part:'Right Foot / Ankle', parthi:'दायाँ पाँव / टखना',  emoji:'🦶', cx:118, cy:368},
+];
+
+function ellipseHit(px, py, cx, cy, rx, ry) {
+  return ((px-cx)/rx)**2 + ((py-cy)/ry)**2 <= 1;
+}
+
+function svgCoordsFromEvent(evt) {
+  const svg  = document.getElementById('bodySvg');
+  const rect = svg.getBoundingClientRect();
+  // SVG viewBox: 200 x 420
+  const scaleX = 200 / rect.width;
+  const scaleY = 420 / rect.height;
+  const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+  const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+  return {
+    x: (clientX - rect.left) * scaleX,
+    y: (clientY - rect.top)  * scaleY
+  };
+}
+
+function detectRegion(x, y) {
+  // 1. Try exact zone match
+  for (const r of BODY_REGIONS) {
+    for (const z of r.zones) {
+      if (z.test(x, y)) return r;
+    }
+  }
+  // 2. Nearest-centroid fallback (always finds something)
+  let best = null, bestDist = Infinity;
+  for (const c of REGION_CENTROIDS) {
+    const d = (x - c.cx)**2 + (y - c.cy)**2;
+    if (d < bestDist) { bestDist = d; best = c; }
+  }
+  return best;
+}
+
+function handleBodyClick(evt) {
+  const {x, y} = svgCoordsFromEvent(evt);
+  const region  = detectRegion(x, y);
+  if (!region) return;
+
+  // Move pin
+  const pin = document.getElementById('painPin');
+  pin.style.display = 'block';
+  pin.setAttribute('transform', `translate(${x},${y})`);
+
+  // Ripple effect
+  const rg = document.getElementById('rippleGroup');
+  rg.innerHTML = '';
+  const r1 = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  r1.setAttribute('cx', x); r1.setAttribute('cy', y); r1.setAttribute('r', '8');
+  r1.setAttribute('fill','none'); r1.setAttribute('stroke','#f43f5e'); r1.setAttribute('stroke-width','2');
+  r1.classList.add('pain-ripple');
+  rg.appendChild(r1);
+  setTimeout(() => rg.innerHTML = '', 600);
+
+  // Show result
+  const box = document.getElementById('painResultBox');
+  box.classList.add('visible');
+  document.getElementById('painEmoji').textContent     = region.emoji;
+  document.getElementById('painPartName').textContent  = region.part;
+  document.getElementById('painPartNameHi').textContent= region.parthi;
+  document.getElementById('painPartDesc').textContent  = region.desc ||
+    `Pain reported at ${region.part} — coordinates (${Math.round(x)}, ${Math.round(y)})`;
+
+  // Log entry
+  const now = new Date().toLocaleTimeString('en-IN',
+    {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  painLog.push({time:now, part:region.part, parthi:region.parthi, emoji:region.emoji, x:Math.round(x), y:Math.round(y)});
+
+  const histWrap = document.getElementById('painHistoryList');
+  const logItems = document.getElementById('painLogItems');
+  histWrap.style.display = 'block';
+  const entry = document.createElement('div');
+  entry.style.cssText = 'display:flex;align-items:center;gap:8px;background:rgba(244,63,94,.07);border:1px solid rgba(244,63,94,.2);border-radius:8px;padding:6px 10px;font-size:.75rem;flex-wrap:wrap;';
+  entry.innerHTML = `<span>${region.emoji}</span>
+    <span style="color:var(--text);font-weight:600">${region.part}</span>
+    <span style="color:var(--accent2);font-family:'Noto Sans Devanagari',sans-serif">${region.parthi}</span>
+    <span style="color:var(--muted);margin-left:auto;font-size:.68rem">${now}</span>`;
+  logItems.insertBefore(entry, logItems.firstChild);
+}
+
+function openPainLocator() {
+  document.getElementById('painModal').classList.add('open');
+}
+
+function closePainLocator() {
+  document.getElementById('painModal').classList.remove('open');
+}
+
+document.getElementById('painModal').addEventListener('click', function(e) {
+  if (e.target === this) closePainLocator();
+});
+
+// Touch support for mobile
+document.getElementById('bodySvg').addEventListener('touchstart', function(e) {
+  e.preventDefault();
+  handleBodyClick(e);
+}, {passive:false});
+
+function clearPainSelection() {
+  document.getElementById('painPin').style.display = 'none';
+  document.getElementById('rippleGroup').innerHTML = '';
+  document.getElementById('painResultBox').classList.remove('visible');
+}
+
+setInterval(fetchStatus, 400);
+fetchStatus();
+</script>
+</body>
+</html>

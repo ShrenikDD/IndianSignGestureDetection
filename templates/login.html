@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login – ISL Healthcare Assistant</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<style>
+.auth-wrapper{
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;padding:24px;
+  position:relative;z-index:1;
+}
+.auth-card{
+  width:100%;max-width:420px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:20px;padding:40px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.auth-logo{text-align:center;margin-bottom:28px}
+.auth-logo-icon{
+  width:60px;height:60px;margin:0 auto 12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border-radius:16px;display:flex;align-items:center;
+  justify-content:center;font-size:28px;box-shadow:var(--glow);
+}
+.auth-logo h2{
+  font-size:1.4rem;font-weight:700;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.auth-logo p{font-size:.8rem;color:var(--muted);margin-top:4px}
+
+.input-group{position:relative}
+.input-icon{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font-size:1rem;pointer-events:none;
+}
+.input-group .form-control{padding-left:38px}
+
+.auth-footer{
+  text-align:center;margin-top:20px;font-size:.82rem;color:var(--muted);
+}
+.auth-footer a{color:var(--accent);text-decoration:none}
+.auth-footer a:hover{text-decoration:underline}
+.pw-hint{font-size:.72rem;color:var(--muted);margin-top:4px}
+
+.login-switch{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  background:var(--surf2);padding:6px;border-radius:14px;
+  margin:18px 0 22px;border:1px solid var(--border);
+}
+.login-switch button{
+  border:none;border-radius:10px;padding:11px 12px;
+  font:inherit;font-weight:700;cursor:pointer;
+  background:transparent;color:var(--muted);transition:.2s;
+}
+.login-switch button.active{
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#07111f;box-shadow:var(--glow);
+}
+.mode-panel{display:none}
+.mode-panel.active{display:block}
+.mode-note{
+  margin-bottom:14px;padding:12px 14px;border-radius:12px;
+  background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);
+  color:var(--text);font-size:.82rem;line-height:1.4;
+}
+</style>
+</head>
+<body>
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🤟</div>
+      <h2>ISL Healthcare</h2>
+      <p>Sign in with your username or email</p>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="alert alert-{{ cat }}">
+          {{ '⚠️' if cat == 'error' else '✅' }} {{ msg }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('login') }}" autocomplete="on" id="loginForm">
+      <input type="hidden" name="auth_mode" id="authMode" value="{{ active_auth_mode or 'user' }}">
+
+            <div class="login-switch" role="tablist" aria-label="Login mode switcher">
+        <button type="button" class="mode-tab {% if (active_auth_mode or 'user') == 'user' %}active{% endif %}" data-mode="user" role="tab"
+          aria-selected="{% if (active_auth_mode or 'user') == 'user' %}true{% else %}false{% endif %}">User Login</button>
+        <button type="button" class="mode-tab {% if (active_auth_mode or 'user') == 'admin' %}active{% endif %}" data-mode="admin" role="tab"
+          aria-selected="{% if (active_auth_mode or 'user') == 'admin' %}true{% else %}false{% endif %}">Admin Login</button>
+      </div>
+
+            <div class="mode-panel {% if (active_auth_mode or 'user') == 'user' %}active{% endif %}" data-panel="user">
+        <div class="form-group">
+          <label for="user_username">Username or Email</label>
+          <div class="input-group">
+            <span class="input-icon">👤</span>
+            <input id="user_username" name="username" type="text"
+                   class="form-control" placeholder="Enter your username or email"
+                   autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="user_hospital">Select your hospital</label>
+          <select id="user_hospital" name="hospital" class="form-control">
+            <option value="" disabled {% if not request.form.get('hospital') %}selected{% endif %}>Select your hospital</option>
+            {% for hospital in pune_hospitals %}
+              <option value="{{ hospital }}" {% if request.form.get('hospital') == hospital %}selected{% endif %}>{{ hospital }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="user_password">Password</label>
+          <div class="input-group">
+            <span class="input-icon">🔒</span>
+            <input id="user_password" name="password" type="password"
+                   class="form-control" placeholder="Enter your password"
+                   autocomplete="current-password">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px">
+          Sign In as User →
+        </button>
+      </div>
+
+      <div class="mode-panel {% if (active_auth_mode or 'user') == 'admin' %}active{% endif %}" data-panel="admin">
+        <div class="mode-note">
+          Admin access is restricted to the internal hospital system.
+        </div>
+
+        <div class="form-group">
+          <label for="admin_username">Admin Username</label>
+          <div class="input-group">
+            <span class="input-icon">🛡️</span>
+            <input id="admin_username" name="username" type="text"
+                   class="form-control" placeholder="Enter admin username"
+                   autocomplete="username">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="admin_password">Admin Password</label>
+          <div class="input-group">
+            <span class="input-icon">🔐</span>
+            <input id="admin_password" name="password" type="password"
+                   class="form-control" placeholder="Enter admin password"
+                   autocomplete="current-password">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="admin_hospital">Select your hospital</label>
+          <select id="admin_hospital" name="hospital" class="form-control">
+            <option value="" disabled {% if not request.form.get('hospital') %}selected{% endif %}>Select your hospital</option>
+            {% for hospital in pune_hospitals %}
+              <option value="{{ hospital }}" {% if request.form.get('hospital') == hospital %}selected{% endif %}>{{ hospital }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top:8px">
+          Sign In as Admin →
+        </button>
+      </div>
+    </form>
+
+    <div class="auth-footer">
+      Login is restricted to approved hospitals.
+      <br>
+      Don't have an account? <a href="{{ url_for('signup') }}">Create one</a>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const form = document.getElementById('loginForm');
+  const authMode = document.getElementById('authMode');
+  const tabs = Array.from(document.querySelectorAll('.mode-tab'));
+  const panels = Array.from(document.querySelectorAll('.mode-panel'));
+
+  const setMode = (mode) => {
+    authMode.value = mode;
+    tabs.forEach(tab => {
+      const active = tab.dataset.mode === mode;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    panels.forEach(panel => {
+      const active = panel.dataset.panel === mode;
+      panel.classList.toggle('active', active);
+      panel.querySelectorAll('input, select').forEach(field => {
+        field.required = active;
+        field.disabled = !active;
+      });
+      if (active) {
+        const first = panel.querySelector('input, select');
+        if (first) first.focus();
+      }
+    });
+  };
+
+  tabs.forEach(tab => tab.addEventListener('click', () => setMode(tab.dataset.mode)));
+
+  setMode(authMode.value === 'admin' ? 'admin' : 'user');
+})();
+</script>
+</body>
+</html>
